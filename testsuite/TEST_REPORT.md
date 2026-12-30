@@ -63,10 +63,11 @@ GRASS 8.4 installs the addon via `Makefile`; GRASS 8.6 installs it via the
 The local Windows GRASS 8.6 result above is therefore independently confirmed on
 Linux for both supported GRASS versions.
 
-## Local follow-up after OSGeo review (not uploaded)
+## Follow-up after OSGeo review (uploaded)
 
-Date: 2026-12-30 22:15 GMT+8. These changes are local only: no `git push`, no
-fork commit, no PR comment was made, as requested.
+Date: 2026-12-30 22:15 GMT+8 (local work), uploaded 22:20-22:30 GMT+8 as
+`b68360e` on `2zmx3/r.thermal.comfort` main and `835b6b2` on the official PR
+branch, with a follow-up PR comment `issuecomment-8224075125`.
 
 Fixes addressing the four review remarks were already pushed (`a0b533b`,
 `dcc776a`, fork `c119b6e` / `4cae605`). CI run `52764929071` (commit `dcc776a`)
@@ -101,5 +102,6 @@ Local verification (this working tree, not yet uploaded):
 | Official PR directory (`ruff check`, `ruff format --check`) | all pass (3 files) |
 | Official PR directory local unittest | 12 tests OK |
 
-GitHub Actions was not re-run for these local changes; the last CI results above
-refer to the last uploaded commit.
+Post-upload CI: run `52770281137` (commit `b68360e`) completed **success** on
+both GRASS 8.4 and 8.6 jobs. The official fork PR CI (check-runs: 0) still
+requires maintainer approval before it starts.
