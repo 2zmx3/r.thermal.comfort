@@ -1,0 +1,42 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using these metadata."
+title: "r.thermal.comfort: GRASS GIS native urban outdoor thermal comfort mapping"
+type: software
+authors:
+  - name: "r.thermal.comfort contributors"
+license: GPL-2.0-or-later
+version: 0.1.0
+date-released: "2026-12-30"
+keywords:
+  - GRASS GIS
+  - urban climate
+  - thermal comfort
+  - UTCI
+  - mean radiant temperature
+  - sky view factor
+  - nature-based solutions
+preferred-citation:
+  type: article
+  title: "Deriving the operational procedure for the Universal Thermal Climate Index (UTCI)"
+  authors:
+    - family-names: "Brode"
+      given-names: "Peter"
+    - family-names: "Fiala"
+      given-names: "Dusan"
+    - family-names: "Blazejczyk"
+      given-names: "Krzysztof"
+    - family-names: "Holmer"
+      given-names: "Ingvar"
+    - family-names: "Rintamaki"
+      given-names: "Hannu"
+    - family-names: "Jendritzky"
+      given-names: "Gerd"
+    - family-names: "Havenith"
+      given-names: "George"
+  journal: "International Journal of Biometeorology"
+  volume: 56
+  issue: 4
+  start: 481
+  end: 494
+  year: 2012
+  doi: "10.1007/s00484-011-0454-1"

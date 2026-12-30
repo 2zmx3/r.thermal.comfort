@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# GRASS GIS scratch / outputs
+*.tmp
+*.tif
+*.tiff
+*.png
+grassdata/
+GISRC
+*.gisrc
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
