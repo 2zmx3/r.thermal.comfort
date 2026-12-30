@@ -1,5 +1,7 @@
 # r.thermal.comfort
 
+[![Test / GRASS 8.4 & 8.6](https://github.com/2zmx3/r.thermal.comfort/actions/workflows/test.yml/badge.svg)](https://github.com/2zmx3/r.thermal.comfort/actions/workflows/test.yml)
+
 **GRASS GIS native urban outdoor thermal comfort mapping** — from DSM and
 meteorology to MRT, UTCI, and tree/shade cooling effects (ΔUTCI).
 
@@ -46,7 +48,7 @@ DSM + landcover + Ta/RH/v + date/time
 
 ```bash
 g.extension extension=r.thermal.comfort \
-  url=https://github.com/<your-name>/r.thermal.comfort
+  url=https://github.com/2zmx3/r.thermal.comfort
 ```
 
 For local development:
