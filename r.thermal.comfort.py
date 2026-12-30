@@ -661,7 +661,9 @@ def estimate_surface_temperature(ta, relative_humidity, wind_speed, albedo, glob
 
     Simplified surface energy balance: absorbed short-wave radiation is balanced
     by forced convection (5.7 + 3.8 * v) and net long-wave emission linearised
-    around air temperature.
+    around air temperature. ``global_rad`` is the *incoming* short-wave
+    irradiance (beam + diffuse); ground-reflected radiation is outgoing and is
+    therefore excluded here.
     """
     ta = np.asarray(ta, dtype=float)
     v = np.maximum(np.asarray(wind_speed, dtype=float), 0.5)
@@ -935,8 +937,16 @@ def compute_svf(dsm, horizon_step, maxdistance, bufferzone, nprocs, method, ndir
     return svf, svf_map
 
 
-def compute_radiation(dsm, day, decimal_time, albedo_map, linke_value, civil_time, nprocs):
-    """Run r.sun in mode 1 (instantaneous irradiance [W m-2])."""
+def compute_radiation(
+    dsm, day, decimal_time, albedo_map, albedo_value, linke_value, civil_time, nprocs
+):
+    """Run r.sun in mode 1 (instantaneous irradiance [W m-2]).
+
+    ``albedo_map`` (raster from land cover) is passed as ``albedo`` when
+    available; otherwise ``albedo_value`` is passed as ``albedo_value`` so that
+    the reflected component computed by r.sun always matches the albedo array
+    used for the surface energy balance and MRT.
+    """
     slope_map = _register_tmp(gs.tempname(8))
     aspect_map = _register_tmp(gs.tempname(8))
     gs.run_command(
@@ -944,6 +954,7 @@ def compute_radiation(dsm, day, decimal_time, albedo_map, linke_value, civil_tim
         elevation=dsm,
         slope=slope_map,
         aspect=aspect_map,
+        format="degrees",
         overwrite=True,
     )
     beam = _register_tmp(gs.tempname(8))
@@ -965,6 +976,8 @@ def compute_radiation(dsm, day, decimal_time, albedo_map, linke_value, civil_tim
         kwargs["nprocs"] = nprocs
     if albedo_map:
         kwargs["albedo"] = albedo_map
+    else:
+        kwargs["albedo_value"] = float(albedo_value)
     if civil_time is not None:
         kwargs["civil_time"] = civil_time
     gs.run_command("r.sun", **kwargs)
@@ -1032,12 +1045,17 @@ def main():
         horizon_step = int(options["horizon_step"])
         if horizon_step <= 0 or 360 % horizon_step != 0:
             gs.fatal("horizon_step must be a divisor of 360 (e.g. 5, 10, 15, 20, 30, 45)")
-        albedo_table = parse_albedo_table(options["albedo_table"], float(options["default_albedo"]))
+        default_albedo = float(options["default_albedo"])
+        if not 0.0 <= default_albedo <= 1.0:
+            gs.fatal("default_albedo must be between 0 and 1")
+        albedo_table = parse_albedo_table(options["albedo_table"], default_albedo)
         tree_height = float(options["tree_height"])
         tree_albedo = float(options["tree_albedo"])
         tree_lst_reduction = float(options["tree_lst_reduction"])
         if tree_height < 0:
             gs.fatal("tree_height must be non-negative")
+        if not 0.0 <= tree_albedo <= 1.0:
+            gs.fatal("tree_albedo must be between 0 and 1")
         if not 0.0 <= tree_lst_reduction <= 1.0:
             gs.fatal("tree_lst_reduction must be between 0 and 1")
         if not 0.0 <= float(options["obstacle_factor"]) <= 1.0:
@@ -1064,7 +1082,6 @@ def main():
         wind = _scalar_or_map(options["wind_speed"], options["wind_speed_map"], "wind_speed")
 
         obstacle_factor = float(options["obstacle_factor"])
-        default_albedo = float(options["default_albedo"])
 
         if landcover:
             lc = read_raster(landcover)
@@ -1095,7 +1112,8 @@ def main():
             options["svf_method"], int(options["ndir"]), overwrite,
         )
         beam, diff, refl = compute_radiation(
-            dsm, day, decimal_time, albedo_map, linke_value, civil_time, nprocs
+            dsm, day, decimal_time, albedo_map, default_albedo,
+            linke_value, civil_time, nprocs,
         )
         if lst_arr is not None:
             # Replace NULL cells in an optional LST map with the empirical estimate
@@ -1157,7 +1175,8 @@ def main():
                 options["svf_method"], int(options["ndir"]), overwrite,
             )
             beam_scen, diff_scen, refl_scen = compute_radiation(
-                dsm_scen_map, day, decimal_time, albedo_scen_map, linke_value, civil_time, nprocs
+                dsm_scen_map, day, decimal_time, albedo_scen_map, default_albedo,
+                linke_value, civil_time, nprocs,
             )
             mrt_scen = compute_mrt(
                 ta, rh, wind, svf_scen, beam_scen, diff_scen, refl_scen, albedo_scen,

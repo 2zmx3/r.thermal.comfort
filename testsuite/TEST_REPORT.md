@@ -62,3 +62,44 @@ GRASS 8.4 installs the addon via `Makefile`; GRASS 8.6 installs it via the
 `CMakeLists.txt` `build_addon` target (with a direct-install fallback in CI).
 The local Windows GRASS 8.6 result above is therefore independently confirmed on
 Linux for both supported GRASS versions.
+
+## Local follow-up after OSGeo review (not uploaded)
+
+Date: 2026-12-30 22:15 GMT+8. These changes are local only: no `git push`, no
+fork commit, no PR comment was made, as requested.
+
+Fixes addressing the four review remarks were already pushed (`a0b533b`,
+`dcc776a`, fork `c119b6e` / `4cae605`). CI run `52764929071` (commit `dcc776a`)
+completed **success** on both GRASS 8.4 and 8.6 jobs.
+
+Additional local hardening (review remark 4, ground-reflected radiation):
+
+* `compute_radiation()` now always passes the same albedo to `r.sun` that is
+  used by the surface energy balance and MRT: `albedo` for the land-cover
+  raster, or `albedo_value=default_albedo` when no land cover is supplied.
+* `r.slope.aspect` explicitly requests `format=degrees` (matches what `r.sun`
+  expects in 8.4/8.6).
+* Manual (`.md` and `.html`) documents both albedo paths and clarifies that
+  ground-reflected radiation is outgoing and therefore excluded from the
+  surface energy balance.
+* Range validation for `default_albedo` and `tree_albedo` (0-1) in `main()`,
+  with `default_albedo` reused for `parse_albedo_table()` and `albedo_value`;
+  manual parameter descriptions updated accordingly.
+* New tests: `test_r_sun_albedo_and_terrain_wiring` (argument wiring for both
+  albedo paths), `test_no_landcover_albedo_value` (real GRASS end-to-end run
+  without land cover), plus assertions in the call-chain mock and an invalid
+  albedo entry case in `test_parsers`.
+
+Local verification (this working tree, not yet uploaded):
+
+| Check | Result |
+| --- | --- |
+| `python testsuite/test_r_thermal_comfort.py -v` | 12 tests OK (numerical core + call-chain mock) |
+| GRASS 8.6 gunittest, `EPSG:32633` | 14 tests OK in 66.768 s |
+| `r.sun` log, land-cover case | `Using albedo map ...`, `Using slope map`, `Using aspect map` |
+| `r.sun` log, no-land-cover case | `Using albedo constant: 0.350000`, `Using slope map`, `Using aspect map` |
+| Official PR directory (`ruff check`, `ruff format --check`) | all pass (3 files) |
+| Official PR directory local unittest | 12 tests OK |
+
+GitHub Actions was not re-run for these local changes; the last CI results above
+refer to the last uploaded commit.

@@ -108,9 +108,11 @@ Full parameter reference and method equations: [`r.thermal.comfort.md`](r.therma
   direction, 0.06 up/down).
 * **Radiation**: `r.sun` **mode 1** computes instantaneous irradiance [W/m²]
   at the requested date/time with terrain shading enabled, using slope and
-  aspect from `r.slope.aspect`. The concept draft mentioned mode 2, but mode 2
-  integrates sunrise-to-sunset energy [Wh/m²/day] and cannot represent a single
-  analysis hour.
+  aspect from `r.slope.aspect`. Ground albedo is passed as `albedo` (land-cover
+  raster) or `albedo_value=default_albedo` (no land cover), so `refl_rad` uses
+  the same albedo as the surface energy balance and MRT. The concept draft
+  mentioned mode 2, but mode 2 integrates sunrise-to-sunset energy [Wh/m²/day]
+  and cannot represent a single analysis hour.
 * **Surface temperature**: uses `lst` when provided, otherwise a simplified
   energy balance `T_g = T_a + (1−a_g)·(I_beam+I_diff)/(5.7+3.8v+4εσT_aK³)`.
 * **MRT**: six-directional long-wave balance plus absorbed short-wave radiation
@@ -136,10 +138,12 @@ The test suite covers:
 
 * UTCI polynomial cross-check against `pythermalcomfort` (test-only dependency),
 * 10-level thermal stress classification and applicability domain,
-* MRT physical sanity (sunlit vs. shaded street canyon),
-* parameter parsing and color rules,
-* end-to-end GRASS run on the bundled synthetic dataset (UTCI, MRT, stress,
-  ΔUTCI, shade mask), verified with `grass.gunittest`.
+* MRT physical sanity (sunlit vs. shaded street canyon, six-directional view
+  factors),
+* parameter parsing, color rules and `r.sun` albedo/terrain argument wiring,
+* end-to-end GRASS runs on the bundled synthetic dataset (UTCI, MRT, stress,
+  ΔUTCI, shade mask) with and without land cover, verified with
+  `grass.gunittest`.
 
 GitHub Actions CI runs the suite on GRASS 8.4 and 8.6.
 
