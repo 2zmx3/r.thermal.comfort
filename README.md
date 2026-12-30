@@ -101,18 +101,21 @@ Full parameter reference and method equations: [`r.thermal.comfort.md`](r.therma
 
 ## Method notes / 方法学要点
 
-* **Sky view factor**: `SVF = 1 - mean(sin²(alpha_i))` over horizon elevation
-  angles from `r.horizon` (Zaksek et al. 2011). Human view factors are
-  `F_sky = 0.5·SVF`, `F_built = 0.5·(1−SVF)`, `F_ground = 0.5`.
+* **Sky view factor**: `SVF = 1 - mean(sin(max(gamma_i, 0)))` over horizon
+  elevation angles from `r.horizon` (Zaksek et al. 2011, Eq. 4; same relation
+  as `r.skyview`). Six-directional human angle factors are `F_sky = 0.06·SVF`,
+  `F_built = 0.06·(1−SVF) + 0.88`, `F_ground = 0.06` (0.22 per lateral
+  direction, 0.06 up/down).
 * **Radiation**: `r.sun` **mode 1** computes instantaneous irradiance [W/m²]
-  at the requested date/time with terrain shading enabled. The concept draft
-  mentioned mode 2, but mode 2 integrates sunrise-to-sunset energy [Wh/m²/day]
-  and cannot represent a single analysis hour.
+  at the requested date/time with terrain shading enabled, using slope and
+  aspect from `r.slope.aspect`. The concept draft mentioned mode 2, but mode 2
+  integrates sunrise-to-sunset energy [Wh/m²/day] and cannot represent a single
+  analysis hour.
 * **Surface temperature**: uses `lst` when provided, otherwise a simplified
-  energy balance `T_g = T_a + a_g·(I_beam+I_diff)/(5.7+3.8v+4εσT_aK³)`.
-* **MRT**: long-wave view-factor balance plus absorbed short-wave radiation
-  with human absorptivity 0.70, emissivity 0.97, and projection factors 0.25
-  (beam) / 0.50 (hemispherical diffuse and reflected).
+  energy balance `T_g = T_a + (1−a_g)·(I_beam+I_diff)/(5.7+3.8v+4εσT_aK³)`.
+* **MRT**: six-directional long-wave balance plus absorbed short-wave radiation
+  with human absorptivity 0.70, emissivity 0.97, and projection factors 0.28
+  (cylinder beam, Holmer et al. 2008) / 0.50 (hemispherical diffuse and reflected).
 * **UTCI**: embedded official 211-term polynomial (Bröde et al. 2012); wind
   speed is prescribed at 10 m (UTCI standard), no CFD is performed.
 * **Applicability**: `T_a ∈ [−50, 50] °C`, `MRT−T_a ∈ [−30, 70] K`,
