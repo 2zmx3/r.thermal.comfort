@@ -3,7 +3,7 @@
 """Unit and GRASS integration tests for r.thermal.comfort.
 
 Run inside GRASS:
-    grass --tmp-location XY --exec python testsuite/test_r_thermal_comfort.py
+    grass --tmp-location EPSG:32633 --exec python testsuite/test_r_thermal_comfort.py
 
 Run only the numerical core (no GRASS required):
     python testsuite/test_r_thermal_comfort.py
@@ -154,10 +154,12 @@ class TestGrassChainMock(unittest.TestCase):
 
         class FakeArray(np.ndarray):
             def __new__(cls, mapname=None, dtype=None, **kwargs):
-                return np.zeros((nrows, ncols), dtype=float).view(cls)
-
-            def read(self, name):
-                self[...] = rasters[name]
+                data = (
+                    np.zeros((nrows, ncols), dtype=float)
+                    if mapname is None
+                    else rasters[mapname].copy()
+                )
+                return data.view(cls)
 
             def write(self, mapname, overwrite=None):
                 rasters[mapname] = np.array(self, dtype=float).copy()
@@ -187,7 +189,7 @@ class TestGrassChainMock(unittest.TestCase):
                 step = kwargs["step"]
                 base = kwargs["output"]
                 for angle in range(0, 360, step):
-                    rasters["%s_%d" % (base, angle)] = np.full((nrows, ncols), 10.0)
+                    rasters["%s_%03d" % (base, angle)] = np.full((nrows, ncols), 10.0)
                 return
             if cmd == "r.sun":
                 elevation = rasters[kwargs["elevation"]]
@@ -221,7 +223,7 @@ class TestGrassChainMock(unittest.TestCase):
 
         counter = [0]
 
-        def fake_tempname():
+        def fake_tempname(length=8):
             counter[0] += 1
             return "tmp_mock_%d" % counter[0]
 
@@ -254,6 +256,10 @@ class TestGrassChainMock(unittest.TestCase):
         fake_gs.overwrite = lambda: True
         fake_gs.tempname = fake_tempname
         fake_gs.parse_command = fake_parse_command
+        fake_gs.find_file = lambda name: {"file": "mock" if name in rasters else ""}
+        fake_gs.read_command = lambda cmd, flags=None, **kwargs: (
+            "-PROJ_UNITS\nunits : meters\n" if cmd == "g.proj" else ""
+        )
         fake_gs.run_command = fake_run_command
         fake_gs.write_command = fake_write_command
         fake_gs.message = lambda *args, **kwargs: None
@@ -341,10 +347,10 @@ if GrassTestCase is not None:
             ):
                 self.assertRasterExists(name)
 
-            self.assertRasterMinMax(map="svf", min=0.0, max=1.0)
-            self.assertRasterMinMax(map="stress_1400", min=1, max=10)
-            self.assertRasterMinMax(map="shade_trees", min=0, max=1)
-            self.assertRasterMinMax(map="utci_1400", min=-50.0, max=70.0)
+            self.assertRasterMinMax(map="svf", refmin=0.0, refmax=1.0)
+            self.assertRasterMinMax(map="stress_1400", refmin=1, refmax=10)
+            self.assertRasterMinMax(map="shade_trees", refmin=0, refmax=1)
+            self.assertRasterMinMax(map="utci_1400", refmin=-50.0, refmax=70.0)
 
             from grass.script import array as garray
 
@@ -354,7 +360,7 @@ if GrassTestCase is not None:
 
 
 if __name__ == "__main__":
-    if GrassTestCase is not None:
-        test()
-    else:
-        unittest.main()
+    # Run directly in the caller's GRASS location (must be metric projected).
+    # grass.gunittest.main.test() would spawn a fresh XY location, which r.sun
+    # cannot use, so unittest.main() is used here instead.
+    unittest.main()

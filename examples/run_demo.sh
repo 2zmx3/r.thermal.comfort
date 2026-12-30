@@ -40,4 +40,4 @@ echo "--- Newly shaded cell count ---"
 r.univar map=shade_trees
 EOF
 
-grass --tmp-location XY --exec sh "$TMP_SCRIPT" "$SCRIPT_DIR"
+grass --tmp-location EPSG:32633 --exec sh "$TMP_SCRIPT" "$SCRIPT_DIR"

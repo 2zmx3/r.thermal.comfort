@@ -160,7 +160,7 @@ MRT   = MRT_K - 273.15</code></pre>
 <li><b>Applicability domain.</b> The UTCI polynomial is valid for <code>T_a</code> in [-50, 50] deg C, <code>MRT - T_a</code> in [-30, 70] K, wind speed in [0.5, 17] m/s, RH in [5, 100] %, and vapour pressure &lt;= 50 hPa. Cells outside this domain trigger a warning and are extrapolations.</li>
 <li><b>Resolution.</b> Street-canyon applications require 1-2 m DSM data. Coarse DEMs only support regional macro-scale estimates; the view-factor approximation does not resolve sub-grid geometry.</li>
 <li><b>Memory.</b> Raster arrays are read into memory for the current computational region. For large cities, split the analysis into smaller regions with <code>g.region</code> to bound memory use.</li>
-<li><b>Projection.</b> A metric location is required because <code>r.horizon</code> and <code>r.sun</code> interpret elevations and distances in meters. XY locations with meter-scale coordinates are accepted for demonstration datasets.</li>
+<li><b>Projection.</b> A metric projected location (e.g. UTM, units = meters) is required because <code>r.horizon</code> and <code>r.sun</code> interpret elevations, distances and solar geometry in meters / projected coordinates. Unprojected XY locations and geographic (lat/lon) locations are rejected.</li>
 <li><b>Methodological scope.</b> The MRT model is a simplified view-factor and energy-balance approximation, not a full 3D radiative transfer or CFD solver. For validation, compare against SOLWEIG or micrometeorological measurements on a small benchmark site before policy use.</li>
 <li><b>Units.</b> <code>time</code> is local solar time unless <code>civil_time</code> is specified; <code>wind_speed</code> is defined at 10 m height.</li>
 </ul>

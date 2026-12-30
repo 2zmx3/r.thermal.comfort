@@ -39,4 +39,4 @@ jobs:
 
       - name: Run gunittest suite
         run: |
-          grass --tmp-location XY --exec python testsuite/test_r_thermal_comfort.py
+          grass --tmp-location EPSG:32633 --exec python testsuite/test_r_thermal_comfort.py

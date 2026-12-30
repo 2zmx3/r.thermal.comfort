@@ -57,10 +57,17 @@ For local development:
 g.extension extension=r.thermal.comfort url=/path/to/r.thermal.comfort
 ```
 
-**Windows**: `g.extension` does not compile from a source URL on MS-Windows.
-Install from a prebuilt addon ZIP, or place the module folder in the GRASS
-addons path (`%APPDATA%\GRASS8\addons\scripts`) and ensure `r.thermal.comfort.py`
-is executable by the GRASS Python interpreter.
+**Windows**: `g.extension` on MS-Windows accepts only a ZIP URL (not a source
+directory or plain GitHub URL). The ZIP must use the standard GRASS addon
+layout: `bin/r.thermal.comfort.bat`, `scripts/r.thermal.comfort.py`, and
+`docs/html/r.thermal.comfort.html`. Then run:
+
+```bash
+g.extension extension=r.thermal.comfort url=/path/to/r.thermal.comfort.zip
+```
+
+where `bin/r.thermal.comfort.bat` contains:
+`@"%GRASS_PYTHON%" "%GRASS_ADDON_BASE%/scripts/r.thermal.comfort.py" %*`
 
 **Optional addon**: `svf_method=r.skyview` requires `g.extension extension=r.skyview`.
 The default `svf_method=horizon` uses only GRASS core modules.
@@ -118,7 +125,7 @@ Full parameter reference and method equations: [`r.thermal.comfort.md`](r.therma
 ## Testing / 测试
 
 ```bash
-# Inside GRASS (or CI with grass --tmp-location XY --exec ...)
+# Inside GRASS (or CI with grass --tmp-location EPSG:32633 --exec ...)
 python testsuite/test_r_thermal_comfort.py
 ```
 

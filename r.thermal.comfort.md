@@ -286,9 +286,10 @@ radiative effects of shading.
 * **Memory.** Raster arrays are read into memory for the current computational
   region. For large cities, split the analysis into smaller regions with
   `g.region` to bound memory use.
-* **Projection.** A metric location is required because `r.horizon` and
-  `r.sun` interpret elevations and distances in meters. XY locations with
-  meter-scale coordinates are accepted for demonstration datasets.
+* **Projection.** A metric projected location (e.g. UTM, units = meters) is
+  required because `r.horizon` and `r.sun` interpret elevations, distances and
+  solar geometry in meters / projected coordinates. Unprojected XY locations
+  and geographic (lat/lon) locations are rejected.
 * **Methodological scope.** The MRT model is a simplified view-factor and
   energy-balance approximation, not a full 3D radiative transfer or CFD
   solver. For validation, compare against SOLWEIG or micrometeorological

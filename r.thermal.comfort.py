@@ -260,6 +260,7 @@
 import atexit
 import datetime
 import os
+import re
 import sys
 
 import numpy as np
@@ -795,13 +796,16 @@ def _raster_info(name):
 
 def check_metric_projection():
     """Verify that the current location uses metric units."""
-    info = gs.parse_command("g.proj", flags="p")
-    units = str(info.get("units", "")).lower()
-    proj = str(info.get("proj", "")).lower()
-    if "meter" not in units and proj != "xy":
+    # g.proj -p uses an indented "key : value" layout which parse_command()
+    # does not reliably split into key/value pairs (especially on Windows).
+    text = gs.read_command("g.proj", flags="p") or ""
+    match = re.search(r"^\s*units\s*:\s*(\S+)", text, re.IGNORECASE | re.MULTILINE)
+    units = match.group(1).lower() if match else ""
+    if "xy location" in text.lower() or "meter" not in units:
         gs.fatal(
             "Metric projection is required (r.horizon and r.sun work in meters); "
-            "current location units: <%s>. Reproject the data into a metric location." % units
+            "current location units: <%s>. Reproject the data into a metric "
+            "projected location (e.g. UTM)." % (units or "unprojected")
         )
 
 
@@ -842,15 +846,14 @@ def read_raster(name):
     GRASS NULL cells are returned as NaN (both floating point NaN and integer
     INT_MIN sentinels from CELL maps are normalized).
     """
-    arr = garray.array()
-    arr.read(name)
+    arr = garray.array(mapname=name)
     values = np.asarray(arr, dtype=float).copy()
     return np.where(np.isfinite(values) & (values > -1e8), values, np.nan)
 
 
 def write_raster(values, name, dsm, overwrite=False, integer=False):
     """Write a NumPy array as a GRASS raster clipped to the DSM NULL mask."""
-    tmp = _register_tmp(gs.tempname())
+    tmp = _register_tmp(gs.tempname(8))
     out = garray.array()
     out[...] = np.asarray(values, dtype=np.int32 if integer else float)
     if out.write(tmp, overwrite=True):
@@ -864,7 +867,7 @@ def write_raster(values, name, dsm, overwrite=False, integer=False):
 def compute_svf(dsm, horizon_step, maxdistance, bufferzone, nprocs, method, ndir, overwrite):
     """Compute sky view factor [0-1]; return (SVF array, temporary SVF map name)."""
     if method == "r.skyview":
-        svf_map = _register_tmp(gs.tempname())
+        svf_map = _register_tmp(gs.tempname(8))
         kwargs = dict(input=dsm, output=svf_map, ndir=ndir, overwrite=True)
         if maxdistance is not None:
             kwargs["maxdistance"] = maxdistance
@@ -874,7 +877,7 @@ def compute_svf(dsm, horizon_step, maxdistance, bufferzone, nprocs, method, ndir
         svf = np.clip(read_raster(svf_map), 0.0, 1.0)
         return svf, svf_map
 
-    base = _register_tmp(gs.tempname())
+    base = gs.tempname(8)
     kwargs = dict(
         elevation=dsm,
         step=horizon_step,
@@ -894,23 +897,33 @@ def compute_svf(dsm, horizon_step, maxdistance, bufferzone, nprocs, method, ndir
     angles = list(range(0, 360, horizon_step))
     sin_sq_sum = None
     for angle in angles:
-        horizon_map = _register_tmp("%s_%d" % (base, angle))
+        # r.horizon zero-pads the azimuth suffix (e.g. <base>_000); some
+        # versions use a shorter suffix, so probe the actual map names.
+        horizon_map = None
+        for fmt in ("%03d", "%d", "%02d", "%04d"):
+            candidate = "%s_%s" % (base, fmt % angle)
+            if gs.find_file(candidate)["file"]:
+                horizon_map = candidate
+                break
+        if horizon_map is None:
+            gs.fatal("Horizon raster for azimuth %d was not created by r.horizon" % angle)
+        _register_tmp(horizon_map)
         elevation_angle = np.deg2rad(read_raster(horizon_map))
         term = np.nan_to_num(np.sin(elevation_angle) ** 2, nan=0.0)
         sin_sq_sum = term if sin_sq_sum is None else sin_sq_sum + term
 
     # Zaksek et al. (2011): SVF = 1 - mean(sin^2(horizon elevation angle))
     svf = np.clip(1.0 - sin_sq_sum / len(angles), 0.0, 1.0)
-    svf_map = _register_tmp(gs.tempname())
+    svf_map = _register_tmp(gs.tempname(8))
     write_raster(svf, svf_map, dsm, overwrite=True)
     return svf, svf_map
 
 
 def compute_radiation(dsm, day, decimal_time, albedo_map, linke_value, civil_time, nprocs):
     """Run r.sun in mode 1 (instantaneous irradiance [W m-2])."""
-    beam = _register_tmp(gs.tempname())
-    diff = _register_tmp(gs.tempname())
-    refl = _register_tmp(gs.tempname())
+    beam = _register_tmp(gs.tempname(8))
+    diff = _register_tmp(gs.tempname(8))
+    refl = _register_tmp(gs.tempname(8))
     kwargs = dict(
         elevation=dsm,
         day=day,
@@ -1034,7 +1047,7 @@ def main():
                 albedo_arr = np.where(lc == code, value, albedo_arr)
             # Land cover class 4 (tree / canopy) has a cooler surface than buildings
             obstacle_arr = np.where(lc == 4, min(obstacle_factor, TREE_OBSTACLE_FACTOR), obstacle_arr)
-            albedo_map = _register_tmp(gs.tempname())
+            albedo_map = _register_tmp(gs.tempname(8))
             write_raster(albedo_arr, albedo_map, dsm, overwrite=True)
         else:
             albedo_arr = np.full(dsm_arr.shape, default_albedo, dtype=float)
@@ -1095,11 +1108,11 @@ def main():
             trees = read_raster(scenario_trees)
             tree_mask = np.isfinite(trees) & (trees > 0)
             dsm_scen = dsm_arr + tree_height * tree_mask
-            dsm_scen_map = _register_tmp(gs.tempname())
+            dsm_scen_map = _register_tmp(gs.tempname(8))
             write_raster(dsm_scen, dsm_scen_map, dsm, overwrite=True)
 
             albedo_scen = np.where(tree_mask, tree_albedo, albedo_arr)
-            albedo_scen_map = _register_tmp(gs.tempname())
+            albedo_scen_map = _register_tmp(gs.tempname(8))
             write_raster(albedo_scen, albedo_scen_map, dsm, overwrite=True)
             obstacle_scen = np.where(tree_mask, TREE_OBSTACLE_FACTOR, obstacle_arr)
 
