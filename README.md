@@ -115,7 +115,7 @@ Full parameter reference and method equations: [`r.thermal.comfort.md`](r.therma
   energy balance `T_g = T_a + (1−a_g)·(I_beam+I_diff)/(5.7+3.8v+4εσT_aK³)`.
 * **MRT**: six-directional long-wave balance plus absorbed short-wave radiation
   with human absorptivity 0.70, emissivity 0.97, and projection factors 0.28
-  (cylinder beam, Holmer et al. 2008) / 0.50 (hemispherical diffuse and reflected).
+  (cylinder beam, Holmer et al. 2015) / 0.50 (hemispherical diffuse and reflected).
 * **UTCI**: embedded official 211-term polynomial (Bröde et al. 2012); wind
   speed is prescribed at 10 m (UTCI standard), no CFD is performed.
 * **Applicability**: `T_a ∈ [−50, 50] °C`, `MRT−T_a ∈ [−30, 70] K`,
